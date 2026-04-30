@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Science & Space News</title>
+    <style>
+        /* Base Light Theme */
+        body { font-family: system-ui, -apple-system, sans-serif; background: #f4f4f5; margin: 0; padding: 20px; color: #333; line-height: 1.6; transition: background 0.3s, color 0.3s; }
+        .container { max-width: 800px; margin: 0 auto; }
+        
+        /* Header & Toggle Button Layout */
+        .header-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eaeaea; padding-bottom: 10px; margin-bottom: 20px; }
+        h1 { margin: 0; color: #111; }
+        
+        #theme-toggle {
+            background: #333;
+            color: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background 0.3s;
+        }
+        #theme-toggle:hover { background: #555; }
+
+        .article { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: background 0.3s, color 0.3s; }
+        .article h2 { margin-top: 0; }
+        .article a { color: #0070f3; text-decoration: none; }
+        .article a:hover { text-decoration: underline; }
+        .date { font-size: 0.85em; color: #666; margin-bottom: 10px; font-weight: bold; }
+        .loading { font-style: italic; color: #666; }
+        
+        /* Load More Button */
+        .button-container { text-align: center; margin: 30px 0; }
+        #load-more {
+            display: none; 
+            background-color: #0070f3;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            font-size: 1em;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        #load-more:hover { background-color: #005bb5; }
+        #load-more:disabled { background-color: #a0c3ff; cursor: not-allowed; }
+
+        /* --- Dark Mode Styles --- */
+        body.dark-mode { background: #121212; color: #e0e0e0; }
+        body.dark-mode .header-top { border-bottom: 2px solid #333; }
+        body.dark-mode h1 { color: #fff; }
+        body.dark-mode .article { background: #1e1e1e; box-shadow: 0 2px 4px rgba(255,255,255,0.05); }
+        body.dark-mode .article a { color: #66b2ff; }
+        body.dark-mode .date, body.dark-mode .loading { color: #aaa; }
+        body.dark-mode #theme-toggle { background: #e0e0e0; color: #121212; }
+        body.dark-mode #theme-toggle:hover { background: #fff; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-top">
+            <h1>Latest Space & Tech News</h1>
+            <button id="theme-toggle">🌙 Dark Mode</button>
+        </div>
+        
+        <div id="news-container">
+            <p class="loading" id="initial-loading">Loading the latest articles from the global feed...</p>
+        </div>
+
+        <div class="button-container">
+            <button id="load-more" onclick="loadMore()">Load More News</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Day/Night Theme Logic ---
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+
+        // Check if the user previously selected a theme
+        if (localStorage.getItem('theme') === 'dark') {
+            body.classList.add('dark-mode');
+            themeToggle.innerText = '☀️ Light Mode';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+            
+            // Switch text and save preference
+            if (body.classList.contains('dark-mode')) {
+                localStorage.setItem('theme', 'dark');
+                themeToggle.innerText = '☀️ Light Mode';
+            } else {
+                localStorage.setItem('theme', 'light');
+                themeToggle.innerText = '🌙 Dark Mode';
+            }
+        });
+
+        // --- News Fetching Logic ---
+        let nextApiUrl = 'https://api.spaceflightnewsapi.net/v4/articles/?limit=20';
+        const container = document.getElementById('news-container');
+        const loadMoreBtn = document.getElementById('load-more');
+        const initialLoading = document.getElementById('initial-loading');
+
+        async function fetchNews(url) {
+            try {
+                loadMoreBtn.disabled = true;
+                loadMoreBtn.innerText = 'Loading...';
+
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (initialLoading) {
+                    initialLoading.style.display = 'none';
+                }
+
+                if (data.results && data.results.length > 0) {
+                    data.results.forEach(article => {
+                        const div = document.createElement('div');
+                        div.className = 'article';
+                        
+                        const dateObj = new Date(article.published_at);
+                        const formattedDate = dateObj.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+                        div.innerHTML = `
+                            <h2><a href="${article.url}" target="_blank">${article.title}</a></h2>
+                            <div class="date">${formattedDate} • Source: ${article.news_site}</div>
+                            <p>${article.summary}</p>
+                        `;
+                        container.appendChild(div);
+                    });
+
+                    nextApiUrl = data.next;
+
+                    if (nextApiUrl) {
+                        loadMoreBtn.style.display = 'inline-block';
+                        loadMoreBtn.disabled = false;
+                        loadMoreBtn.innerText = 'Load More News';
+                    } else {
+                        loadMoreBtn.style.display = 'none';
+                    }
+                } else if (container.children.length === 0) {
+                    container.innerHTML = '<p>No news available right now.</p>';
+                }
+            } catch (error) {
+                console.error("Failed to fetch news:", error);
+                if (container.children.length === 0) {
+                    container.innerHTML = '<p>Unable to load news feed at this time. Please check back later.</p>';
+                } else {
+                    loadMoreBtn.innerText = 'Error. Click to try again.';
+                    loadMoreBtn.disabled = false;
+                }
+            }
+        }
+
+        fetchNews(nextApiUrl);
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "name": "news-app",
+  "rewrites": [
+    { 
+      "source": "/secure-relay-99", 
+      "destination": "/api/app" 
+    },
+    { 
+      "source": "/secure-relay-99/(.*)", 
+      "destination": "/api/app" 
+    }
+  ],
+  "trailingSlash": false
+}

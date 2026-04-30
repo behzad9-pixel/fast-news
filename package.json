@@ -1,0 +1,11 @@
+{
+  "name": "simple-news-site",
+  "version": "1.0.0",
+  "description": "A simple news website deployed on Vercel with a Cron job",
+  "main": "api/index.js",
+  "scripts": {
+    "start": "echo 'Deploy this to Vercel to run the API and Cron job.'"
+  },
+  "author": "Behi",
+  "license": "MIT"
+}
